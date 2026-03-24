@@ -1,0 +1,181 @@
+@model CCS.PaymentAdvice.SP.Admin.Models.AdminUserSearchViewModel
+
+@{
+    ViewData["Title"] = "User Management";
+}
+
+<div class="ccs-page-header">
+    <div>
+        <h2><i class="bi bi-people-fill me-2"></i>User Management</h2>
+        <p>Manage admin and super-admin portal users.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i> Enroll New User</a>
+</div>
+
+<div class="ccs-filter-bar">
+    <form id="adminUsersFilterForm" asp-action="Index" method="get" class="d-flex gap-2 align-items-center">
+        <i class="bi bi-search text-muted"></i>
+        <input asp-for="SearchTerm" class="form-control" style="max-width:360px;" placeholder="Search by name, emp no, username, email..." />
+        <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search me-1"></i> Search</button>
+        @if (!string.IsNullOrEmpty(Model.SearchTerm))
+        {
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-x-lg me-1"></i> Clear</a>
+        }
+        <input type="hidden" asp-for="Page" />
+        <input type="hidden" asp-for="PageSize" />
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Emp No</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Unit</th>
+                        <th>Designation</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Credential</th>
+                        <th>Last Login <span class="fw-normal text-muted">(UTC)</span></th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Results.Any())
+                    {
+                        foreach (var user in Model.Results)
+                        {
+                            <tr>
+                                <td class="font-monospace fs-12">@(user.EmpNo ?? user.Username.ToUpperInvariant())</td>
+                                <td>
+                                    <div class="fw-bold">@(user.DisplayName ?? user.Username)</div>
+                                    <div class="fs-12 text-muted">@user.Username</div>
+                                </td>
+                                <td class="fs-12">@user.Email</td>
+                                <td class="fs-12 text-muted">@(user.UnitName ?? "—")</td>
+                                <td class="fs-12 text-muted">@(user.DesignationName ?? "—")</td>
+                                <td>
+                                    <span class="badge @(user.RoleName == "SuperAdmin" ? "ccs-badge-duplicate" : "ccs-badge-inactive")">@user.RoleName</span>
+                                </td>
+                                <td>
+                                    <span class="badge @(user.IsActive ? "ccs-badge-accepted" : "ccs-badge-rejected")">
+                                        @(user.IsActive ? "Active" : "Inactive")
+                                    </span>
+                                </td>
+                                <td>
+                                    @if (!user.HasCredential)
+                                    {
+                                        <span class="badge bg-secondary">Not Set</span>
+                                    }
+                                    else if (user.IsLocked)
+                                    {
+                                        <span class="badge bg-danger">Locked</span>
+                                    }
+                                    else if (!user.IsActivated)
+                                    {
+                                        <span class="badge bg-warning text-dark">Pending</span>
+                                    }
+                                    else if (user.MustChangePassword)
+                                    {
+                                        <span class="badge bg-info text-dark">Reset Required</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge ccs-badge-accepted">Ready</span>
+                                    }
+                                </td>
+                                <td class="fs-12 text-muted">
+                                    @(user.LastLoginUtc.HasValue ? user.LastLoginUtc.Value.ToString("yyyy-MM-dd HH:mm") : "Never")
+                                </td>
+                                <td class="text-end">
+                                    @if (!user.IsActivated)
+                                    {
+                                        <form asp-action="SendInvite" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@user.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary" title="Send Invite">
+                                                <i class="bi bi-envelope"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <form asp-action="SendReset" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@user.Id" />
+                                            <input type="hidden" name="username" value="@user.Username" />
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary" title="Send Reset">
+                                                <i class="bi bi-arrow-repeat"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                    @if (user.IsLocked)
+                                    {
+                                        <form asp-action="Unlock" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@user.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-success" title="Unlock">
+                                                <i class="bi bi-unlock"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                    <a asp-action="Edit" asp-route-id="@user.Id" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="10">
+                                <div class="ccs-empty-state">
+                                    <i class="bi bi-people"></i>
+                                    <p>No admin users found</p>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <div class="card-footer bg-white py-3 d-flex justify-content-between align-items-center">
+            <span class="fs-12 text-muted">Page @Model.Page of @Model.TotalPages (@Model.TotalRecords records)</span>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                        <a class="page-link" href="javascript:navigatePage(@(Model.Page - 1))"><i class="bi bi-chevron-left"></i></a>
+                    </li>
+                    @for (int p = Math.Max(1, Model.Page - 2); p <= Math.Min(Model.TotalPages, Model.Page + 2); p++)
+                    {
+                        <li class="page-item @(p == Model.Page ? "active" : "")">
+                            <a class="page-link" href="javascript:navigatePage(@p)">@p</a>
+                        </li>
+                    }
+                    <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link" href="javascript:navigatePage(@(Model.Page + 1))"><i class="bi bi-chevron-right"></i></a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        function navigatePage(pageNum) {
+            if (pageNum < 1 || pageNum > @Model.TotalPages) return;
+            document.getElementById('Page').value = pageNum;
+            document.getElementById('adminUsersFilterForm').submit();
+        }
+    </script>
+}

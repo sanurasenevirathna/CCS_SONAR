@@ -1,0 +1,6 @@
+@CCS.PaymentAdvice.SP.Api_HostAddress = http://localhost:5204
+
+GET {{CCS.PaymentAdvice.SP.Api_HostAddress}}/ccs/health/ready
+Accept: application/json
+
+###

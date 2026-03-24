@@ -1,0 +1,215 @@
+@model CCS.PaymentAdvice.SP.Admin.Models.DesignationManagementPageViewModel
+
+@{
+    ViewData["Title"] = "Designation Management";
+}
+
+<div class="ccs-page-header">
+    <div>
+        <h2><i class="bi bi-briefcase-fill me-2"></i>Designation Management</h2>
+        <p>Manage employee designations used across the portal.</p>
+    </div>
+    <button class="btn btn-primary" onclick="openCreateModal()">
+        <i class="bi bi-plus-lg me-1"></i>New Designation
+    </button>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Designation Name</th>
+                        <th>Users</th>
+                        <th>Status</th>
+                        <th>Added</th>
+                        <th>Last Updated</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Designations.Any())
+                    {
+                        foreach (var d in Model.Designations)
+                        {
+                            <tr>
+                                <td class="font-monospace text-muted fs-12">@d.DesignationId</td>
+                                <td class="fw-bold">@d.DesignationName</td>
+                                <td><span class="badge ccs-badge-inactive">@d.UserCount</span></td>
+                                <td>
+                                    @if (d.IsActive)
+                                    {
+                                        <span class="badge ccs-badge-accepted">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge ccs-badge-rejected">Inactive</span>
+                                    }
+                                </td>
+                                <td class="fs-12 text-muted">
+                                    @d.AddedAtUtc.ToString("yyyy-MM-dd")
+                                    @if (d.AddedBy != null) { <text><br />@d.AddedBy</text> }
+                                </td>
+                                <td class="fs-12 text-muted">
+                                    @if (d.UpdatedAtUtc.HasValue)
+                                    {
+                                        @d.UpdatedAtUtc.Value.ToString("yyyy-MM-dd")
+                                        if (d.UpdatedBy != null) { <text><br />@d.UpdatedBy</text> }
+                                    }
+                                    else
+                                    {
+                                        <text>—</text>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <button class="btn btn-sm btn-outline-primary me-1" onclick="editDesignation(@d.DesignationId)" title="Edit">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <button class="btn btn-sm @(d.IsActive ? "btn-outline-warning" : "btn-outline-success")"
+                                            onclick="toggleActive(@d.DesignationId, '@d.DesignationName', @d.IsActive.ToString().ToLower())"
+                                            title="@(d.IsActive ? "Deactivate" : "Activate")">
+                                        <i class="bi @(d.IsActive ? "bi-toggle-on" : "bi-toggle-off")"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7">
+                                <div class="ccs-empty-state">
+                                    <i class="bi bi-briefcase"></i>
+                                    <p>No designations found</p>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Designation Modal -->
+<div class="modal fade" id="designationModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="designationModalLabel">New Designation</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="designationForm" novalidate>
+                    <input type="hidden" id="DesignationId" />
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Designation Name <span class="text-danger">*</span></label>
+                        <input type="text" id="DesignationName" class="form-control" maxlength="100" placeholder="e.g. Senior Manager" />
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="DesignationActive" checked />
+                        <label class="form-check-label" for="DesignationActive">Active</label>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="btnSaveDesignation" onclick="saveDesignation()">
+                    <i class="bi bi-check-lg me-1"></i>Save
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var desigModal = new bootstrap.Modal(document.getElementById('designationModal'));
+
+        function openCreateModal() {
+            resetForm();
+            $('#designationModalLabel').text('New Designation');
+            desigModal.show();
+        }
+
+        function editDesignation(id) {
+            resetForm();
+            $.get('@Url.Action("GetDesignation", "Designations")', { id: id }).done(function (res) {
+                if (!res.success) { CCS.alert.error(res.message); return; }
+                $('#DesignationId').val(res.designationId);
+                $('#DesignationName').val(res.designationName);
+                $('#DesignationActive').prop('checked', res.isActive);
+                $('#designationModalLabel').text('Edit Designation');
+                desigModal.show();
+            }).fail(function () { CCS.alert.error('Failed to load designation.'); });
+        }
+
+        function saveDesignation() {
+            var name = $('#DesignationName').val().trim();
+            if (!name) { CCS.alert.error('Designation name is required.'); return; }
+
+            var payload = {
+                designationId:   $('#DesignationId').val() ? parseInt($('#DesignationId').val()) : null,
+                designationName: name,
+                isActive:        $('#DesignationActive').is(':checked')
+            };
+
+            var $btn = $('#btnSaveDesignation').prop('disabled', true).text('Saving...');
+
+            $.ajax({
+                url:         '@Url.Action("Upsert", "Designations")',
+                type:        'POST',
+                contentType: 'application/json',
+                data:        JSON.stringify(payload),
+                success: function (res) {
+                    if (res.success) {
+                        desigModal.hide();
+                        CCS.alert.success(res.message);
+                        setTimeout(function () { location.reload(); }, 1200);
+                    } else {
+                        CCS.alert.error(res.message);
+                    }
+                },
+                error:    function () { CCS.alert.error('Server error.'); },
+                complete: function () { $btn.prop('disabled', false).html('<i class="bi bi-check-lg me-1"></i>Save'); }
+            });
+        }
+
+        function toggleActive(id, name, isActive) {
+            var action = isActive ? 'deactivate' : 'activate';
+            Swal.fire({
+                title: (isActive ? 'Deactivate' : 'Activate') + ' Designation?',
+                text:  'This will ' + action + ' "' + name + '".',
+                icon:  'question',
+                showCancelButton: true,
+                confirmButtonText: isActive ? 'Yes, deactivate' : 'Yes, activate',
+                confirmButtonColor: isActive ? '#dc3545' : '#198754'
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+                $.ajax({
+                    url:         '@Url.Action("ToggleActive", "Designations")',
+                    type:        'POST',
+                    contentType: 'application/json',
+                    data:        JSON.stringify(id),
+                    success: function (res) {
+                        if (res.success) {
+                            CCS.alert.success(res.message);
+                            setTimeout(function () { location.reload(); }, 1000);
+                        } else {
+                            CCS.alert.error(res.message);
+                        }
+                    },
+                    error: function () { CCS.alert.error('Server error.'); }
+                });
+            });
+        }
+
+        function resetForm() {
+            $('#DesignationId').val('');
+            $('#DesignationName').val('');
+            $('#DesignationActive').prop('checked', true);
+        }
+    </script>
+}

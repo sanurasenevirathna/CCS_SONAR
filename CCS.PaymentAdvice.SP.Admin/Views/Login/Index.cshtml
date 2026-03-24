@@ -1,0 +1,89 @@
+@model CCS.PaymentAdvice.SP.Admin.Models.LoginViewModel
+@{
+    ViewData["Title"] = "Sign In";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="login-wrapper">
+    <!-- Left Branding Panel -->
+    <div class="login-left">
+        <div class="brand-top">
+            <img src="~/assets/ceylife-logo.svg" class="brand-logo" alt="Ceylinco Life">
+        </div>
+        <div class="brand-content">
+            <h1>Centralized Collection<br>System</h1>
+            <div class="brand-line"></div>
+            <p>Secure payment collection management for Ceylinco Life Insurance. Manage institutions, payment advices, and policies in one unified platform.</p>
+        </div>
+        <div class="brand-footer d-flex align-items-center justify-content-between flex-wrap small">
+            <span>&copy; @DateTime.Now.Year <a href="https://www.ceylincolife.com/" target="_blank" class="text-decoration-none text-white fw-medium">Ceylinco Life Insurance PLC</a>. All Rights Reserved.</span>
+            <div class="d-flex gap-3">
+                <a href="#" class="text-decoration-none text-white fw-medium">Privacy Policy</a>
+                <a href="#" class="text-decoration-none text-white fw-medium">Terms of Use</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Form Panel -->
+    <div class="login-right">
+        <div class="login-card">
+            <h2>Login</h2>
+            <p class="login-form-subtitle">Welcome back! Please login to your account.</p>
+
+            @if (ViewData.ModelState.ErrorCount > 0)
+            {
+                <div class="login-alert">
+                    <i class="bi bi-exclamation-circle me-2"></i>
+                    <div asp-validation-summary="ModelOnly"></div>
+                </div>
+            }
+
+            <form asp-controller="Login" asp-action="Index" method="post" asp-route-returnurl="@ViewData["ReturnUrl"]">
+                <div class="mb-3">
+                    <label for="Username" class="form-label">Username</label>
+                    <div class="login-input-group">
+                        <span class="login-input-icon"><i class="bi bi-person"></i></span>
+                        <input asp-for="Username" class="form-control login-input" id="Username"
+                               placeholder="Enter your username" autocomplete="username" autofocus />
+                    </div>
+                    <span asp-validation-for="Username" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label for="Password" class="form-label">Password</label>
+                    <div class="login-input-group">
+                        <span class="login-input-icon"><i class="bi bi-lock"></i></span>
+                        <input asp-for="Password" type="password" class="form-control login-input" id="Password"
+                               placeholder="Enter your password" autocomplete="current-password" />
+                    </div>
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+
+                <div class="form-check mb-4">
+                    <input class="form-check-input" type="checkbox" asp-for="RememberMe" id="rememberMe">
+                    <label class="form-check-label small text-muted" for="rememberMe">
+                        Keep me signed in
+                    </label>
+                </div>
+
+                <div class="d-flex justify-content-end mb-4">
+                    <a asp-action="ForgotPassword" class="small text-decoration-none fw-medium" style="color: var(--ccs-primary);">
+                        Forgot password?
+                    </a>
+                </div>
+
+                <button class="btn btn-login w-100" type="submit">
+                    Sign In <i class="bi bi-arrow-right ms-1"></i>
+                </button>
+            </form>
+
+            <div class="login-footer-text">
+                <div class="mb-2">
+                    Designed and Developed by
+                    <a href="https://www.orysys.com" target="_blank" class="text-decoration-none fw-medium" style="color: var(--ccs-primary);">Orysys Ltd.</a>
+                </div>
+                <div class="small text-secondary">Version V.1.0</div>
+            </div>
+        </div>
+    </div>
+</div>

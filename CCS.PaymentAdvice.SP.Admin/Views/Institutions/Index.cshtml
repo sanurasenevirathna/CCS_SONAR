@@ -1,0 +1,164 @@
+@model CCS.PaymentAdvice.SP.Admin.Models.InstitutionSearchViewModel
+
+@{
+    ViewData["Title"] = "Institutions";
+}
+
+<div class="ccs-page-header">
+    <div>
+        <h2><i class="bi bi-building me-2"></i>Institutions</h2>
+        <p>Manage registered financial institutions and their API access.</p>
+    </div>
+    @if (User.IsInRole("SuperAdmin") || User.IsInRole("Admin"))
+    {
+        <a asp-action="Create" class="btn btn-primary shadow-sm">
+            <i class="bi bi-plus-lg me-1"></i> New Institution
+        </a>
+    }
+</div>
+
+<!-- Search -->
+<div class="ccs-filter-bar">
+    <form id="institutionsFilterForm" asp-action="Index" method="get" class="d-flex gap-2 align-items-center">
+        <div class="input-group" style="max-width:320px;">
+            <span class="input-group-text bg-white border-end-0">
+                <i class="bi bi-search text-muted"></i>
+            </span>
+            <input asp-for="SearchTerm" class="form-control border-start-0" style="max-width:280px;" placeholder="Search by ID or Name..." />
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">
+            <i class="bi bi-search me-1"></i> Search
+        </button>
+        @if (!string.IsNullOrEmpty(Model.SearchTerm))
+        {
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-x-lg me-1"></i> Clear
+            </a>
+        }
+        <input type="hidden" asp-for="Page" />
+        <input type="hidden" asp-for="PageSize" />
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Institution ID</th>
+                        <th>Name</th>
+                        <th>Status</th>
+                        <th>API Key</th>
+                        <th>Created <span class="fw-normal text-muted">(SL Time)</span></th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Results)
+                    {
+                        <tr>
+                            <td class="fw-bold">@item.InstitutionId</td>
+                            <td>@item.Name</td>
+                            <td>
+                                <span class="badge @(item.IsActive ? "ccs-badge-active" : "ccs-badge-inactive")">
+                                    @(item.IsActive ? "Active" : "Inactive")
+                                </span>
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(item.ApiKeyHash))
+                                {
+                                    <span class="text-success fs-12"><i class="bi bi-key-fill me-1"></i>Configured</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted fs-12"><i class="bi bi-key me-1"></i>Not Set</span>
+                                }
+                            </td>
+                            <td class="text-muted fs-12">@item.CreatedAtUtc.ToSriLankaString("MMM dd, yyyy HH:mm")</td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-1">
+                                    <a asp-action="Details" asp-route-id="@item.InstitutionId" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye me-1"></i>View
+                                    </a>
+                                    @if (User.IsInRole("SuperAdmin") || User.IsInRole("Admin"))
+                                    {
+                                        <a asp-action="Edit" asp-route-id="@item.InstitutionId" class="btn btn-sm btn-outline-secondary">
+                                            <i class="bi bi-pencil me-1"></i>Edit
+                                        </a>
+                                        <form asp-action="RegenerateKey" asp-route-id="@item.InstitutionId" method="post" class="d-inline"
+                                              data-swal-confirm="This will regenerate the API Key for <strong>@item.InstitutionId</strong>. The current key will immediately stop working and all active sessions will be revoked."
+                                              data-swal-title="Regenerate API Key?"
+                                              data-swal-btn="Yes, regenerate"
+                                              data-swal-color="#dc3545">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <i class="bi bi-arrow-repeat me-1"></i>Regen Key
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Results.Any())
+                    {
+                        <tr>
+                            <td colspan="6">
+                                <div class="ccs-empty-state">
+                                    <i class="bi bi-building"></i>
+                                    <p>No institutions found</p>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    @if (Model.TotalPages > 1)
+    {
+        <div class="card-footer bg-white py-3 d-flex justify-content-between align-items-center">
+            <span class="fs-12 text-muted">Page @Model.Page of @Model.TotalPages (@Model.TotalRecords records)</span>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                        <a class="page-link" href="javascript:navigatePage(@(Model.Page - 1))"><i class="bi bi-chevron-left"></i></a>
+                    </li>
+                    @for (int p = Math.Max(1, Model.Page - 2); p <= Math.Min(Model.TotalPages, Model.Page + 2); p++)
+                    {
+                        <li class="page-item @(p == Model.Page ? "active" : "")">
+                            <a class="page-link" href="javascript:navigatePage(@p)">@p</a>
+                        </li>
+                    }
+                    <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link" href="javascript:navigatePage(@(Model.Page + 1))"><i class="bi bi-chevron-right"></i></a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+</div>
+
+<style>
+    .input-group-text {
+        border-color: #d1d5db;
+        border-right: none;
+    }
+    .form-control.border-start-0 {
+        border-left: none;
+    }
+    .form-control:focus {
+        border-color: #d1d5db;
+        box-shadow: none;
+    }
+</style>
+
+@section Scripts {
+    <script>
+        function navigatePage(pageNum) {
+            if (pageNum < 1 || pageNum > @Model.TotalPages) return;
+            document.getElementById('Page').value = pageNum;
+            document.getElementById('institutionsFilterForm').submit();
+        }
+    </script>
+}

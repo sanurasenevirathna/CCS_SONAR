@@ -1,0 +1,76 @@
+@model CCS.PaymentAdvice.SP.Admin.Models.ResetPasswordViewModel
+@{
+    ViewData["Title"] = "Reset Password";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="login-wrapper">
+    <div class="login-left">
+        <div class="brand-top">
+            <img src="~/assets/ceylife-logo.svg" class="brand-logo" alt="Ceylinco Life">
+        </div>
+        <div class="brand-content">
+            <h1>Complete Password<br>Reset</h1>
+            <div class="brand-line"></div>
+            <p>Reset links are one-time-use and expire automatically. Invalid or expired tokens require a fresh request.</p>
+        </div>
+    </div>
+
+    <div class="login-right">
+        <div class="login-card">
+            <h2>Reset Password</h2>
+            <p class="login-form-subtitle">Set a new password for your CCS admin account.</p>
+
+            @if (!string.IsNullOrWhiteSpace(Model.TokenMessage))
+            {
+                <div class="alert @(Model.TokenIsValid ? "alert-info" : "alert-danger") mb-3">
+                    @Model.TokenMessage
+                </div>
+            }
+
+            @if (Model.TokenIsValid)
+            {
+                <div class="small text-muted mb-3">
+                    <strong>User:</strong> @Model.Username<br />
+                    <strong>Email:</strong> @Model.Email
+                </div>
+            }
+
+            <form asp-action="Reset" method="post">
+                <input asp-for="Token" type="hidden" />
+                <input asp-for="TokenIsValid" type="hidden" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Password" class="form-label"></label>
+                    <div class="login-input-group">
+                        <span class="login-input-icon"><i class="bi bi-lock"></i></span>
+                        <input asp-for="Password" class="form-control login-input" type="password" autocomplete="new-password" disabled="@(!Model.TokenIsValid)" />
+                    </div>
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="ConfirmPassword" class="form-label"></label>
+                    <div class="login-input-group">
+                        <span class="login-input-icon"><i class="bi bi-shield-lock"></i></span>
+                        <input asp-for="ConfirmPassword" class="form-control login-input" type="password" autocomplete="new-password" disabled="@(!Model.TokenIsValid)" />
+                    </div>
+                    <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                </div>
+
+                <button class="btn btn-login w-100" type="submit" disabled="@(!Model.TokenIsValid)">
+                    Update Password <i class="bi bi-arrow-right ms-1"></i>
+                </button>
+            </form>
+
+            <div class="login-footer-text">
+                <a asp-action="Index" class="text-decoration-none">Back to login</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+}

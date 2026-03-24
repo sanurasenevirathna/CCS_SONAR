@@ -1,0 +1,171 @@
+@model CCS.PaymentAdvice.SP.Admin.Models.InstitutionDetailsViewModel
+
+@{
+    ViewData["Title"] = "Institution Details";
+}
+
+<div class="ccs-page-header">
+    <div>
+        <h2><i class="bi bi-building me-2"></i>@Model.Institution.Name</h2>
+        <p>Institution details and activity for <strong>@Model.Institution.InstitutionId</strong></p>
+    </div>
+    <div class="d-flex gap-2">
+        @if (User.IsInRole("SuperAdmin") || User.IsInRole("Admin"))
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Institution.InstitutionId" class="btn btn-outline-secondary"><i class="bi bi-pencil me-1"></i> Edit</a>
+        }
+        <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back to List</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <!-- General Information -->
+    <div class="col-md-6">
+        <div class="card ccs-detail-card h-100">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0 fw-bold main-heading"><i class="bi bi-info-circle me-2"></i>General Information</h6>
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-5">Institution ID</dt>
+                    <dd class="col-sm-7 fw-bold">@Model.Institution.InstitutionId</dd>
+
+                    <dt class="col-sm-5">Name</dt>
+                    <dd class="col-sm-7">@Model.Institution.Name</dd>
+
+                    <dt class="col-sm-5">Status</dt>
+                    <dd class="col-sm-7">
+                        <span class="badge @(Model.Institution.IsActive ? "ccs-badge-active" : "ccs-badge-inactive")">
+                            @(Model.Institution.IsActive ? "Active" : "Inactive")
+                        </span>
+                    </dd>
+
+                    <dt class="col-sm-5">Created</dt>
+                    <dd class="col-sm-7">@Model.Institution.CreatedAtUtc.ToSriLankaString("MMM dd, yyyy HH:mm") <span class="text-muted fs-11">SL</span></dd>
+
+                    <dt class="col-sm-5">API Key</dt>
+                    <dd class="col-sm-7" style="border-bottom:none;">
+                        @if (!string.IsNullOrEmpty(Model.Institution.ApiKeyHash))
+                        {
+                            <span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>Configured</span>
+                        }
+                        else
+                        {
+                            <span class="text-danger"><i class="bi bi-x-circle-fill me-1"></i>Not Generated</span>
+                        }
+                    </dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <!-- Security & Sessions -->
+    <div class="col-md-6">
+        <div class="card ccs-detail-card h-100">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-shield-lock me-2"></i>Security & Sessions</h6>
+            </div>
+            <div class="card-body d-flex flex-column">
+                <div class="text-center mb-3 flex-grow-1 d-flex flex-column justify-content-center">
+                    <div class="ccs-stat-value mb-1" style="font-size: 48px; color: var(--ccs-maroon);">@Model.ActiveRefreshTokens</div>
+                    <div class="ccs-stat-label">Active Refresh Tokens</div>
+                    <p class="text-muted fs-12 mt-2 px-3">Number of currently authorized API sessions for this institution.</p>
+                </div>
+
+                @if (User.IsInRole("SuperAdmin") || User.IsInRole("Admin"))
+                {
+                    <div class="pt-3 border-top">
+                        <form asp-action="RevokeTokens" asp-route-id="@Model.Institution.InstitutionId" method="post"
+                              data-swal-confirm="This will immediately invalidate all <strong>@Model.ActiveRefreshTokens</strong> active API sessions for <strong>@Model.Institution.InstitutionId</strong>. All API clients will need to re-authenticate."
+                              data-swal-title="Revoke All Sessions?"
+                              data-swal-btn="Yes, revoke all"
+                              data-swal-color="#dc3545">
+                            <button type="submit" class="btn btn-danger w-100" @(Model.ActiveRefreshTokens == 0 ? "disabled" : "")>
+                                <i class="bi bi-shield-x me-1"></i> Revoke All Sessions
+                            </button>
+                        </form>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Payment Advices -->
+<div class="card">
+    <div class="card-header bg-white d-flex align-items-center justify-content-between py-3">
+        <h6 class="mb-0 fw-bold main-heading"><i class="bi bi-receipt-cutoff me-2"></i>Payment Advices</h6>
+        <a asp-controller="PaymentAdvices" asp-action="Index" asp-route-InstitutionId="@Model.Institution.InstitutionId" class="btn btn-sm btn-outline-primary">View All</a>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Policy</th>
+                        <th>Amount</th>
+                        <th>Txn Ref</th>
+                        <th>Date <span class="fw-normal text-muted">(SL)</span></th>
+                        <th>Status</th>
+                        <th>CCS Ref</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var advice in Model.RecentPaymentAdvices)
+                    {
+                        <tr>
+                            <td>@advice.PolicyNumber</td>
+                            <td class="fw-bold">@advice.Amount.ToString("N2") <span class="text-muted">@advice.Currency</span></td>
+                            <td class="fs-12 text-muted">@advice.TxnRef</td>
+                            <td class="fs-12">@advice.TxnDateUtc.ToSriLankaString("MMM dd, HH:mm")</td>
+                            <td>
+                                @{
+                                    var sCss = advice.Status switch { "ACCEPTED" => "ccs-badge-accepted", "DUPLICATE" => "ccs-badge-duplicate", _ => "ccs-badge-rejected" };
+                                }
+                                <span class="badge @sCss">@advice.Status</span>
+                            </td>
+                            <td class="fs-12">@advice.CcsRef</td>
+                            <td class="text-end">
+                                <a asp-controller="PaymentAdvices" asp-action="Details" asp-route-id="@advice.TxnRef" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.RecentPaymentAdvices.Any())
+                    {
+                        <tr>
+                            <td colspan="7">
+                                <div class="ccs-empty-state">
+                                    <i class="bi bi-receipt"></i>
+                                    <p>No payment advices found for this institution</p>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    @if (Model.AdviceTotalPages > 1)
+    {
+        <div class="card-footer bg-white py-3 d-flex justify-content-between align-items-center">
+            <span class="fs-12 text-muted">Showing page @Model.AdvicePage of @Model.AdviceTotalPages (@Model.AdviceTotalRecords total records)</span>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(Model.AdvicePage <= 1 ? "disabled" : "")">
+                        <a class="page-link" href="@Url.Action("Details", new { id = Model.Institution.InstitutionId, advicePage = Model.AdvicePage - 1, advicePageSize = Model.AdvicePageSize })"><i class="bi bi-chevron-left"></i></a>
+                    </li>
+                    @for (int p = Math.Max(1, Model.AdvicePage - 2); p <= Math.Min(Model.AdviceTotalPages, Model.AdvicePage + 2); p++)
+                    {
+                        <li class="page-item @(p == Model.AdvicePage ? "active" : "")">
+                            <a class="page-link" href="@Url.Action("Details", new { id = Model.Institution.InstitutionId, advicePage = p, advicePageSize = Model.AdvicePageSize })">@p</a>
+                        </li>
+                    }
+                    <li class="page-item @(Model.AdvicePage >= Model.AdviceTotalPages ? "disabled" : "")">
+                        <a class="page-link" href="@Url.Action("Details", new { id = Model.Institution.InstitutionId, advicePage = Model.AdvicePage + 1, advicePageSize = Model.AdvicePageSize })"><i class="bi bi-chevron-right"></i></a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+</div>

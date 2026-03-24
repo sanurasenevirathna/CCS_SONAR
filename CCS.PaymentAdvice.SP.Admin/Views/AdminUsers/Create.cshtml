@@ -1,0 +1,114 @@
+@model CCS.PaymentAdvice.SP.Admin.Models.CreateAdminUserViewModel
+
+@{
+    ViewData["Title"] = "Add New Admin";
+}
+
+<div class="ccs-page-header">
+    <div>
+        <h2><i class="bi bi-person-plus me-2"></i>New Admin User</h2>
+        <p>Enroll a new administrative user. An activation invite will be sent to their email automatically.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back to List</a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body p-4">
+                <form asp-action="Create" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3"></div>
+
+                    <!-- Identity -->
+                    <p class="fw-semibold text-muted small mb-2 text-uppercase">Identity</p>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label asp-for="EmpNo" class="form-label"></label>
+                            <input asp-for="EmpNo" class="form-control text-uppercase" placeholder="e.g. US04206" autocomplete="off" />
+                            <span asp-validation-for="EmpNo" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Username" class="form-label"></label>
+                            <input asp-for="Username" class="form-control text-uppercase" placeholder="e.g. US04206" autocomplete="off" />
+                            <span asp-validation-for="Username" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="DisplayName" class="form-label"></label>
+                            <input asp-for="DisplayName" class="form-control" placeholder="Full display name" autocomplete="off" />
+                            <span asp-validation-for="DisplayName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="FirstName" class="form-label"></label>
+                            <input asp-for="FirstName" class="form-control" placeholder="First name" autocomplete="off" />
+                            <span asp-validation-for="FirstName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="LastName" class="form-label"></label>
+                            <input asp-for="LastName" class="form-control" placeholder="Last name" autocomplete="off" />
+                            <span asp-validation-for="LastName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Email" class="form-label"></label>
+                            <input asp-for="Email" class="form-control" placeholder="user@example.com" autocomplete="off" />
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <hr />
+
+                    <!-- Organisation -->
+                    <p class="fw-semibold text-muted small mb-2 text-uppercase">Organisation</p>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label asp-for="UnitId" class="form-label"></label>
+                            <select asp-for="UnitId" class="form-select">
+                                <option value="">Select unit</option>
+                                @foreach (var unit in Model.AvailableUnits)
+                                {
+                                    <option value="@unit.UnitId">@unit.UnitName</option>
+                                }
+                            </select>
+                            <span asp-validation-for="UnitId" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="RoleId" class="form-label"></label>
+                            <select asp-for="RoleId" class="form-select">
+                                <option value="">Select role</option>
+                                @foreach (var role in Model.AvailableRoles)
+                                {
+                                    <option value="@role.RoleId">@role.RoleName</option>
+                                }
+                            </select>
+                            <span asp-validation-for="RoleId" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="DesignationId" class="form-label"></label>
+                            <select asp-for="DesignationId" class="form-select">
+                                <option value="">Select designation</option>
+                                @foreach (var desig in Model.AvailableDesignations)
+                                {
+                                    <option value="@desig.DesignationId">@desig.DesignationName</option>
+                                }
+                            </select>
+                            <span asp-validation-for="DesignationId" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info py-2 mb-0">
+                        <i class="bi bi-envelope-check me-1"></i>
+                        No password is set at creation. An activation invite link will be sent automatically to the user's email.
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 pt-3 mt-2">
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i> Create User</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

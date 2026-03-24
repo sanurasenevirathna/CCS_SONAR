@@ -1,0 +1,124 @@
+@model CCS.PaymentAdvice.SP.Admin.Models.PolicySearchViewModel
+
+@{
+    ViewData["Title"] = "Policies";
+}
+
+<div class="ccs-page-header">
+    <div>
+        <h2><i class="bi bi-shield-check me-2"></i>Policies</h2>
+        <p>Manage insurance policies registered in the collection system.</p>
+    </div>
+    @if (User.IsInRole("SuperAdmin") || User.IsInRole("Admin"))
+    {
+        <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> New Policy</a>
+    }
+</div>
+
+<!-- Search -->
+<div class="ccs-filter-bar">
+    <form id="policiesFilterForm" asp-action="Index" method="get" class="d-flex gap-2 align-items-center">
+        <i class="bi bi-search text-muted"></i>
+        <input asp-for="SearchTerm" class="form-control" style="max-width:320px;" placeholder="Search by Policy Number..." />
+        <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search me-1"></i> Search</button>
+        @if (!string.IsNullOrEmpty(Model.SearchTerm))
+        {
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-x-lg me-1"></i> Clear</a>
+        }
+        <input type="hidden" asp-for="Page" />
+        <input type="hidden" asp-for="PageSize" />
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Policy Number</th>
+                        <th>Status</th>
+                        <th>Contact Number</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Results)
+                    {
+                        <tr>
+                            <td class="fw-bold">@item.PolicyNumber</td>
+                            <td>
+                                <span class="badge @(item.IsActive ? "ccs-badge-active" : "ccs-badge-inactive")">
+                                    @(item.IsActive ? "Active" : "Inactive")
+                                </span>
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(item.ContactNumber))
+                                {
+                                    <span class="fs-12"><i class="bi bi-telephone me-1 text-muted"></i>@item.ContactNumber</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted fs-12">Not configured</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                @if (User.IsInRole("SuperAdmin") || User.IsInRole("Admin"))
+                                {
+                                    <a asp-action="Edit" asp-route-id="@item.PolicyNumber" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil me-1"></i>Edit</a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted fs-12">Read-only</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Results.Any())
+                    {
+                        <tr>
+                            <td colspan="4">
+                                <div class="ccs-empty-state">
+                                    <i class="bi bi-shield"></i>
+                                    <p>No policies found</p>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    @if (Model.TotalPages > 1)
+    {
+        <div class="card-footer bg-white py-3 d-flex justify-content-between align-items-center">
+            <span class="fs-12 text-muted">Page @Model.Page of @Model.TotalPages (@Model.TotalRecords records)</span>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                        <a class="page-link" href="javascript:navigatePage(@(Model.Page - 1))"><i class="bi bi-chevron-left"></i></a>
+                    </li>
+                    @for (int p = Math.Max(1, Model.Page - 2); p <= Math.Min(Model.TotalPages, Model.Page + 2); p++)
+                    {
+                        <li class="page-item @(p == Model.Page ? "active" : "")">
+                            <a class="page-link" href="javascript:navigatePage(@p)">@p</a>
+                        </li>
+                    }
+                    <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link" href="javascript:navigatePage(@(Model.Page + 1))"><i class="bi bi-chevron-right"></i></a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        function navigatePage(pageNum) {
+            if (pageNum < 1 || pageNum > @Model.TotalPages) return;
+            document.getElementById('Page').value = pageNum;
+            document.getElementById('policiesFilterForm').submit();
+        }
+    </script>
+}

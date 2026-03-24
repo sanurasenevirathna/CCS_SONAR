@@ -1,0 +1,157 @@
+@model CCS.PaymentAdvice.SP.Admin.Models.SecuritySettingsViewModel
+
+@{
+    ViewData["Title"] = "Security Settings";
+}
+
+<div class="ccs-page-header">
+    <div>
+        <h2><i class="bi bi-shield-lock me-2"></i>API Security</h2>
+        <p>Master security toggle. Controls whether API authentication is enforced.</p>
+    </div>
+</div>
+
+@if (Model.LastUpdatedBy != null)
+{
+    <div class="alert alert-light border mb-4 fs-12">
+        <i class="bi bi-clock-history me-1"></i>
+        Last updated by <strong>@Model.LastUpdatedBy</strong> on @Model.LastUpdatedAtUtc?.ToString("yyyy-MM-dd HH:mm:ss") UTC
+    </div>
+}
+
+<div class="row">
+    <div class="col-lg-6">
+        <form asp-action="Security" method="post" id="securityForm">
+            <div class="card mb-4 @(Model.SecurityEnabled ? "" : "border-danger")">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-shield-check me-2"></i>Security Enabled</span>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch" id="securitySwitch"
+                               name="securityEnabled" value="true"
+                               @(Model.SecurityEnabled ? "checked" : "") style="transform: scale(1.4);" />
+                        <label class="form-check-label ms-2 fw-bold" for="securitySwitch" id="securityLabel">
+                            @(Model.SecurityEnabled ? "SECURED" : "OPEN")
+                        </label>
+                    </div>
+                </div>
+                <div class="card-body">
+                    @if (Model.SecurityEnabled)
+                    {
+                        <div class="alert alert-success mb-3">
+                            <i class="bi bi-lock me-1"></i>
+                            <strong>Security is active.</strong> The API enforces authentication. Trusted-header server calls remain available only when the configured header secret is present.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-danger mb-3">
+                            <i class="bi bi-unlock me-1"></i>
+                            <strong>Security is OFF.</strong> All API endpoints are publicly accessible without authentication.
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label for="reason" class="form-label">Reason for change (optional)</label>
+                        <input type="text" class="form-control" id="reason" name="reason"
+                               placeholder="e.g., Testing environment setup" maxlength="500" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mb-4">
+                <button type="button" class="btn btn-primary" onclick="confirmSecurityChange()">
+                    <i class="bi bi-check-lg me-1"></i>Save
+                </button>
+                <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-lg me-1"></i>Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-journal-text me-2"></i>Security Change Audit</div>
+                <div class="card-body p-0">
+                @if (Model.RecentAudit.Count == 0)
+                {
+                    <div class="ccs-empty-state">
+                        <i class="bi bi-journal-x"></i>
+                        <p>No security changes recorded yet.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="ccs-table-scroll-md">
+                        <table class="table table-sm mb-0">
+                            <thead>
+                                <tr>
+                                    <th>When</th>
+                                    <th>By</th>
+                                    <th>Change</th>
+                                    <th>Reason</th>
+                                    <th>IP</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var entry in Model.RecentAudit)
+                                {
+                                    <tr>
+                                        <td>@entry.ChangedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                                        <td>@entry.ChangedBy</td>
+                                        <td>
+                                            <span class="badge @(entry.NewValue == "true" ? "ccs-badge-active" : "ccs-badge-rejected")">
+                                                @($"{entry.OldValue} -> {entry.NewValue}")
+                                            </span>
+                                        </td>
+                                        <td class="text-muted">@(string.IsNullOrWhiteSpace(entry.Reason) ? "N/A" : entry.Reason)</td>
+                                        <td class="text-muted">@(entry.SourceIP ?? "—")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+        <div class="alert alert-light border mt-3 fs-12">
+            <i class="bi bi-info-circle me-1"></i>
+            Legacy gateway enable/bypass toggles are deprecated and no longer control runtime enforcement. Only <code>Security:Enabled</code> changes the live API behavior.
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('securitySwitch').addEventListener('change', function () {
+            document.getElementById('securityLabel').textContent = this.checked ? 'SECURED' : 'OPEN';
+        });
+
+        function confirmSecurityChange() {
+            var isEnabled = document.getElementById('securitySwitch').checked;
+
+            var msg = isEnabled
+                ? 'API authentication will be <strong>enforced</strong>. Unauthorized requests will be blocked.'
+                : '<strong class="text-danger">WARNING:</strong> API will be <strong>open/public</strong>. All endpoints accessible without authentication.';
+
+            CCS.alert.confirm({
+                title: 'Confirm Security Change',
+                message: msg,
+                confirmText: isEnabled ? 'Enable Security' : 'Disable Security'
+            }).then(function (result) {
+                if (result.isConfirmed) {
+                    // If disabling, we need to send false explicitly
+                    if (!isEnabled) {
+                        var input = document.createElement('input');
+                        input.type = 'hidden';
+                        input.name = 'securityEnabled';
+                        input.value = 'false';
+                        document.getElementById('securityForm').appendChild(input);
+                        document.getElementById('securitySwitch').removeAttribute('name');
+                    }
+                    document.getElementById('securityForm').submit();
+                }
+            });
+        }
+    </script>
+}

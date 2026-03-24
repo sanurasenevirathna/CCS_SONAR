@@ -1,0 +1,47 @@
+@model CCS.PaymentAdvice.SP.Admin.Models.CreatePolicyViewModel
+
+@{
+    ViewData["Title"] = "Create Policy";
+}
+
+<div class="ccs-page-header">
+    <div>
+        <h2><i class="bi bi-shield-plus me-2"></i>Create Policy</h2>
+        <p>Register a new insurance policy in the collection system.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back to List</a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-body p-4">
+                <form asp-action="Create">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="PolicyNumber" class="form-label"></label>
+                        <input asp-for="PolicyNumber" class="form-control" placeholder="e.g. POL-88899900" />
+                        <span asp-validation-for="PolicyNumber" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="ContactNumber" class="form-label"></label>
+                        <input asp-for="ContactNumber" class="form-control" placeholder="e.g. +94771234567 (optional)" />
+                        <span asp-validation-for="ContactNumber" class="text-danger small"></span>
+                        <div class="form-text">E.164 format for SMS notifications. Leave blank if SMS is not required.</div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 pt-2">
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i> Create Policy</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

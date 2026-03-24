@@ -1,0 +1,55 @@
+@model CCS.PaymentAdvice.SP.Admin.Models.EditInstitutionViewModel
+
+@{
+    ViewData["Title"] = "Edit Institution";
+}
+
+<div class="ccs-page-header">
+    <div>
+        <h2><i class="bi bi-pencil-square me-2"></i>Edit Institution</h2>
+        <p>Modify details for <strong>@Model.InstitutionId</strong></p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back to List</a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-body p-4">
+                <form asp-action="Edit">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3"></div>
+                    <input type="hidden" asp-for="InstitutionId" />
+
+                    <div class="mb-3">
+                        <label class="form-label">Institution ID</label>
+                        <input class="form-control" value="@Model.InstitutionId" disabled />
+                        <div class="form-text">Institution ID cannot be changed after creation.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label"></label>
+                        <input asp-for="Name" class="form-control" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" role="switch" asp-for="IsActive">
+                            <label class="form-check-label" asp-for="IsActive">Active Status</label>
+                        </div>
+                        <div class="form-text">Deactivating an institution will prevent new API token issuance.</div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 pt-2">
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i> Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

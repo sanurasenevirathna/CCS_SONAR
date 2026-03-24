@@ -1,0 +1,231 @@
+@model CCS.PaymentAdvice.SP.Admin.Models.UnitManagementPageViewModel
+
+@{
+    ViewData["Title"] = "Unit Management";
+}
+
+<div class="ccs-page-header">
+    <div>
+        <h2><i class="bi bi-diagram-3-fill me-2"></i>Unit / Department Management</h2>
+        <p>Manage organisational units and departments (DPT) and branches (BRN).</p>
+    </div>
+    <button class="btn btn-primary" onclick="openCreateModal()">
+        <i class="bi bi-plus-lg me-1"></i>New Unit
+    </button>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Unit Name</th>
+                        <th>Type</th>
+                        <th>Users</th>
+                        <th>Status</th>
+                        <th>Added</th>
+                        <th>Last Updated</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Units.Any())
+                    {
+                        foreach (var u in Model.Units)
+                        {
+                            <tr>
+                                <td class="font-monospace text-muted fs-12">@u.UnitId</td>
+                                <td class="fw-bold">@u.UnitName</td>
+                                <td>
+                                    <span class="badge @(u.UnitType == "BRN" ? "ccs-badge-duplicate" : "ccs-badge-inactive")">
+                                        @u.UnitTypeLabel
+                                    </span>
+                                </td>
+                                <td><span class="badge ccs-badge-inactive">@u.UserCount</span></td>
+                                <td>
+                                    @if (u.IsActive)
+                                    {
+                                        <span class="badge ccs-badge-accepted">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge ccs-badge-rejected">Inactive</span>
+                                    }
+                                </td>
+                                <td class="fs-12 text-muted">
+                                    @u.AddedAtUtc.ToString("yyyy-MM-dd")
+                                    @if (u.AddedBy != null) { <text><br />@u.AddedBy</text> }
+                                </td>
+                                <td class="fs-12 text-muted">
+                                    @if (u.UpdatedAtUtc.HasValue)
+                                    {
+                                        @u.UpdatedAtUtc.Value.ToString("yyyy-MM-dd")
+                                        if (u.UpdatedBy != null) { <text><br />@u.UpdatedBy</text> }
+                                    }
+                                    else
+                                    {
+                                        <text>—</text>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <button class="btn btn-sm btn-outline-primary me-1" onclick="editUnit(@u.UnitId)" title="Edit">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <button class="btn btn-sm @(u.IsActive ? "btn-outline-warning" : "btn-outline-success")"
+                                            onclick="toggleActive(@u.UnitId, '@u.UnitName', @u.IsActive.ToString().ToLower())"
+                                            title="@(u.IsActive ? "Deactivate" : "Activate")">
+                                        <i class="bi @(u.IsActive ? "bi-toggle-on" : "bi-toggle-off")"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="8">
+                                <div class="ccs-empty-state">
+                                    <i class="bi bi-diagram-3"></i>
+                                    <p>No units found</p>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Unit Modal -->
+<div class="modal fade" id="unitModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="unitModalLabel">New Unit</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="unitForm" novalidate>
+                    <input type="hidden" id="UnitId" />
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Unit Name <span class="text-danger">*</span></label>
+                        <input type="text" id="UnitName" class="form-control" maxlength="100" placeholder="e.g. Information Technology" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Type <span class="text-danger">*</span></label>
+                        <select id="UnitType" class="form-select">
+                            <option value="DPT">Department</option>
+                            <option value="BRN">Branch</option>
+                        </select>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="UnitActive" checked />
+                        <label class="form-check-label" for="UnitActive">Active</label>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="btnSaveUnit" onclick="saveUnit()">
+                    <i class="bi bi-check-lg me-1"></i>Save
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var unitModal = new bootstrap.Modal(document.getElementById('unitModal'));
+
+        function openCreateModal() {
+            resetForm();
+            $('#unitModalLabel').text('New Unit');
+            unitModal.show();
+        }
+
+        function editUnit(id) {
+            resetForm();
+            $.get('@Url.Action("GetUnit", "Units")', { id: id }).done(function (res) {
+                if (!res.success) { CCS.alert.error(res.message); return; }
+                $('#UnitId').val(res.unitId);
+                $('#UnitName').val(res.unitName);
+                $('#UnitType').val(res.unitType);
+                $('#UnitActive').prop('checked', res.isActive);
+                $('#unitModalLabel').text('Edit Unit');
+                unitModal.show();
+            }).fail(function () { CCS.alert.error('Failed to load unit.'); });
+        }
+
+        function saveUnit() {
+            var name = $('#UnitName').val().trim();
+            if (!name) { CCS.alert.error('Unit name is required.'); return; }
+
+            var payload = {
+                unitId:   $('#UnitId').val() ? parseInt($('#UnitId').val()) : null,
+                unitName: name,
+                unitType: $('#UnitType').val(),
+                isActive: $('#UnitActive').is(':checked')
+            };
+
+            var $btn = $('#btnSaveUnit').prop('disabled', true).text('Saving...');
+
+            $.ajax({
+                url:         '@Url.Action("Upsert", "Units")',
+                type:        'POST',
+                contentType: 'application/json',
+                data:        JSON.stringify(payload),
+                success: function (res) {
+                    if (res.success) {
+                        unitModal.hide();
+                        CCS.alert.success(res.message);
+                        setTimeout(function () { location.reload(); }, 1200);
+                    } else {
+                        CCS.alert.error(res.message);
+                    }
+                },
+                error:    function () { CCS.alert.error('Server error.'); },
+                complete: function () { $btn.prop('disabled', false).html('<i class="bi bi-check-lg me-1"></i>Save'); }
+            });
+        }
+
+        function toggleActive(id, name, isActive) {
+            var action = isActive ? 'deactivate' : 'activate';
+            Swal.fire({
+                title: (isActive ? 'Deactivate' : 'Activate') + ' Unit?',
+                text:  'This will ' + action + ' "' + name + '".',
+                icon:  'question',
+                showCancelButton: true,
+                confirmButtonText: isActive ? 'Yes, deactivate' : 'Yes, activate',
+                confirmButtonColor: isActive ? '#dc3545' : '#198754'
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+                $.ajax({
+                    url:         '@Url.Action("ToggleActive", "Units")',
+                    type:        'POST',
+                    contentType: 'application/json',
+                    data:        JSON.stringify(id),
+                    success: function (res) {
+                        if (res.success) {
+                            CCS.alert.success(res.message);
+                            setTimeout(function () { location.reload(); }, 1000);
+                        } else {
+                            CCS.alert.error(res.message);
+                        }
+                    },
+                    error: function () { CCS.alert.error('Server error.'); }
+                });
+            });
+        }
+
+        function resetForm() {
+            $('#UnitId').val('');
+            $('#UnitName').val('');
+            $('#UnitType').val('DPT');
+            $('#UnitActive').prop('checked', true);
+        }
+    </script>
+}

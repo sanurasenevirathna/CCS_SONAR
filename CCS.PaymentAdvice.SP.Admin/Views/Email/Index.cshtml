@@ -1,0 +1,203 @@
+@model CCS.PaymentAdvice.SP.Admin.Models.EmailDashboardViewModel
+
+@{
+    ViewData["Title"] = "Email Management";
+}
+
+<div class="ccs-page-header">
+    <div>
+        <h2><i class="bi bi-envelope-fill me-2"></i>Email Management</h2>
+        <p>Orysys-style email templates, outbox queue, and delivery logs.</p>
+    </div>
+    <form asp-action="ProcessQueueNow" method="post" class="d-inline">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="btn btn-outline-primary">
+            <i class="bi bi-arrow-repeat me-1"></i> Process Queue Now
+        </button>
+    </form>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="mb-0">Runtime Mode</h6>
+                    <span class="badge @(Model.SimulationMode ? "bg-warning text-dark" : "bg-success")">
+                        @(Model.SimulationMode ? "SIMULATION" : "SMTP")
+                    </span>
+                </div>
+                <p class="text-muted mb-2">
+                    @(Model.SimulationMode
+                        ? "Emails are marked as sent without leaving the system."
+                        : "Emails are delivered using the configured SMTP host.")
+                </p>
+                <p class="small text-muted mb-0">Background queue processor: @(Model.QueueProcessorEnabled ? "Enabled" : "Disabled")</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h6 class="mb-2">Templates</h6>
+                <div class="display-6 fw-bold">@Model.Templates.Count</div>
+                <p class="text-muted mb-0">Seeded and active templates available for queueing.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h6 class="mb-2">Recent Queue</h6>
+                <div class="display-6 fw-bold">@Model.RecentOutbox.Count</div>
+                <p class="text-muted mb-0">Most recent outbox rows pulled from SQL Server.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-send me-2"></i>Queue Test Email</div>
+            <div class="card-body">
+                <form asp-action="QueueTest" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="TestEmail.To" class="form-label"></label>
+                        <input asp-for="TestEmail.To" class="form-control" placeholder="user@example.com" />
+                        <span asp-validation-for="TestEmail.To" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="TestEmail.TemplateCode" class="form-label"></label>
+                        <select asp-for="TestEmail.TemplateCode" class="form-select">
+                            @foreach (var template in Model.Templates)
+                            {
+                                <option value="@template.TemplateCode">@template.TemplateCode</option>
+                            }
+                        </select>
+                        <span asp-validation-for="TestEmail.TemplateCode" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="TestEmail.Note" class="form-label"></label>
+                        <input asp-for="TestEmail.Note" class="form-control" placeholder="Optional note for the simulated message" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="TestEmail.TokensJson" class="form-label"></label>
+                        <textarea asp-for="TestEmail.TokensJson" class="form-control font-monospace" rows="5"
+                                  placeholder='{"Environment":"UAT","CustomToken":"Value"}'></textarea>
+                        <div class="form-text">Optional token overrides. Default tokens include `ApplicationName`, `RequestedBy`, `QueuedAt`, `Note`, and `Recipient`.</div>
+                    </div>
+
+                    <div class="form-check form-switch mb-3">
+                        <input asp-for="TestEmail.DispatchNow" class="form-check-input" />
+                        <label asp-for="TestEmail.DispatchNow" class="form-check-label"></label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-envelope-check me-1"></i> Queue Test Email
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-file-earmark-code me-2"></i>Templates</div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Subject</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var template in Model.Templates)
+                        {
+                            <tr>
+                                <td class="font-monospace">@template.TemplateCode</td>
+                                <td>@template.Subject</td>
+                                <td>
+                                    <span class="badge @(template.IsActive ? "ccs-badge-active" : "ccs-badge-inactive")">
+                                        @(template.IsActive ? "Active" : "Inactive")
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-inboxes me-2"></i>Recent Outbox</div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Template</th>
+                            <th>To</th>
+                            <th>Status</th>
+                            <th>Retries</th>
+                            <th>Created</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.RecentOutbox.Take(15))
+                        {
+                            <tr>
+                                <td>@item.EmailId</td>
+                                <td class="font-monospace">@item.TemplateCode</td>
+                                <td>@item.ToAddresses</td>
+                                <td>@item.Status</td>
+                                <td>@item.RetryCount / @item.MaxRetry</td>
+                                <td>@item.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><i class="bi bi-journal-text me-2"></i>Recent Email Logs</div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead>
+                        <tr>
+                            <th>When</th>
+                            <th>Status</th>
+                            <th>Email ID</th>
+                            <th>Template</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var log in Model.RecentLogs.Take(15))
+                        {
+                            <tr>
+                                <td>@log.LoggedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                                <td>@log.LogStatus</td>
+                                <td>@log.EmailId</td>
+                                <td class="font-monospace">@log.TemplateCode</td>
+                                <td class="text-muted">@log.Details</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

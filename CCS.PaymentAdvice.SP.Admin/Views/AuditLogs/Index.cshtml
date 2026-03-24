@@ -1,0 +1,110 @@
+@model CCS.PaymentAdvice.SP.Admin.Models.AuditLogSearchViewModel
+
+@{
+    ViewData["Title"] = "Audit Logs";
+}
+
+<div class="ccs-page-header">
+    <div>
+        <h2><i class="bi bi-shield-lock me-2"></i>User Management Audit Trail</h2>
+        <p>Source-style audit report for admin users, credentials, roles, and feature assignments.</p>
+    </div>
+</div>
+
+<div class="ccs-filter-bar">
+    <form asp-action="Index" method="get" class="row g-2 align-items-end">
+        <div class="col-lg-3 col-md-6">
+            <label asp-for="TableName" class="form-label"></label>
+            <select asp-for="TableName" class="form-select">
+                <option value="AdminUsers">AdminUsers</option>
+                <option value="AdminUserCredentials">AdminUserCredentials</option>
+                <option value="Roles">Roles</option>
+                <option value="RoleFeatures">RoleFeatures</option>
+                <option value="Designations">Designations</option>
+                <option value="Units">Units</option>
+            </select>
+        </div>
+        <div class="col-lg-2 col-md-6">
+            <label asp-for="ActionType" class="form-label"></label>
+            <input asp-for="ActionType" class="form-control" placeholder="INSERT / UPDATE" />
+        </div>
+        <div class="col-lg-2 col-md-6">
+            <label asp-for="UserAd" class="form-label"></label>
+            <input asp-for="UserAd" class="form-control" placeholder="admin" />
+        </div>
+        <div class="col-lg-2 col-md-6">
+            <label asp-for="RecordKey" class="form-label"></label>
+            <input asp-for="RecordKey" class="form-control" placeholder="1" />
+        </div>
+        <div class="col-lg-3 col-md-12">
+            <label asp-for="SearchText" class="form-label"></label>
+            <input asp-for="SearchText" class="form-control" placeholder="Search old/new JSON..." />
+        </div>
+        <div class="col-lg-2 col-md-4">
+            <label asp-for="FromDate" class="form-label"></label>
+            <input asp-for="FromDate" class="form-control" type="date" />
+        </div>
+        <div class="col-lg-2 col-md-4">
+            <label asp-for="ToDate" class="form-label"></label>
+            <input asp-for="ToDate" class="form-control" type="date" />
+        </div>
+        <div class="col-lg-2 col-md-4">
+            <label asp-for="Top" class="form-label"></label>
+            <input asp-for="Top" class="form-control" type="number" min="1" max="5000" />
+        </div>
+        <div class="col-lg-6 d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-funnel me-1"></i>Run Report</button>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-x-lg me-1"></i>Clear</a>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>When</th>
+                        <th>User</th>
+                        <th>Table</th>
+                        <th>Action</th>
+                        <th>Record</th>
+                        <th>Field</th>
+                        <th>Old Value</th>
+                        <th>New Value</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Results.Any())
+                    {
+                        foreach (var item in Model.Results)
+                        {
+                            <tr>
+                                <td class="fs-12 text-muted">@item.ActionDate.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                                <td class="fw-bold">@item.UserAd</td>
+                                <td><span class="badge ccs-badge-inactive">@item.TableName</span></td>
+                                <td><span class="badge @(item.ActionType == "INSERT" ? "ccs-badge-accepted" : "ccs-badge-duplicate")">@item.ActionType</span></td>
+                                <td class="font-monospace fs-12">@item.RecordKey</td>
+                                <td class="font-monospace fs-12">@item.FieldName</td>
+                                <td class="fs-12 text-muted" style="max-width: 280px; white-space: normal; word-break: break-word;">@(string.IsNullOrWhiteSpace(item.OldValue) ? "—" : item.OldValue)</td>
+                                <td class="fs-12" style="max-width: 280px; white-space: normal; word-break: break-word;">@(string.IsNullOrWhiteSpace(item.NewValue) ? "—" : item.NewValue)</td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="8">
+                                <div class="ccs-empty-state">
+                                    <i class="bi bi-journal-x"></i>
+                                    <p>No audit records match the selected filters</p>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

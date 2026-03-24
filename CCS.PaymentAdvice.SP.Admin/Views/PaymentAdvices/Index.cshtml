@@ -1,0 +1,171 @@
+@model CCS.PaymentAdvice.SP.Admin.Models.PaymentAdviceSearchViewModel
+
+@{
+    ViewData["Title"] = "Payment Advices";
+}
+
+<div class="ccs-page-header">
+    <div>
+        <h2><i class="bi bi-receipt-cutoff me-2"></i>Payment Advices</h2>
+        <p>View and filter all incoming payment transactions across registered institutions.</p>
+    </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="ccs-filter-bar">
+    <form id="paymentAdviceFilterForm" asp-action="Index" method="get">
+        <div class="row g-2 align-items-end">
+            <div class="col-lg-2 col-md-4">
+                <label asp-for="InstitutionId" class="form-label">Institution ID</label>
+                <input asp-for="InstitutionId" class="form-control form-control-sm" placeholder="e.g. INT-001" />
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <label asp-for="PolicyNumber" class="form-label">Policy Number</label>
+                <input asp-for="PolicyNumber" class="form-control form-control-sm" placeholder="e.g. POL-123" />
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <label asp-for="Status" class="form-label">Status</label>
+                <select asp-for="Status" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    <option value="ACCEPTED">ACCEPTED</option>
+                    <option value="DUPLICATE">DUPLICATE</option>
+                    <option value="REJECTED">REJECTED</option>
+                    <option value="ERROR">ERROR</option>
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <label asp-for="FromDate" class="form-label">From Date</label>
+                <input asp-for="FromDate" type="date" class="form-control form-control-sm" />
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <label asp-for="ToDate" class="form-label">To Date</label>
+                <input asp-for="ToDate" type="date" class="form-control form-control-sm" />
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <div class="d-flex gap-1">
+                    <button type="submit" class="btn btn-primary btn-sm flex-grow-1">
+                        <i class="bi bi-funnel me-1"></i> Filter
+                    </button>
+                    <a asp-action="Index" class="btn btn-outline-secondary btn-sm" title="Clear filters">
+                        <i class="bi bi-x-lg"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+        <input type="hidden" asp-for="Page" />
+        <input type="hidden" asp-for="PageSize" />
+    </form>
+</div>
+
+<!-- Results Table -->
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Institution</th>
+                        <th>Policy</th>
+                        <th>Amount</th>
+                        <th>Txn Ref</th>
+                        <th>Date <span class="fw-normal text-muted">(SL)</span></th>
+                        <th>Status</th>
+                        <th>CCS Ref</th>
+                        <th>SMS</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var advice in Model.Results)
+                    {
+                        <tr>
+                            <td class="fw-bold">@advice.InstitutionId</td>
+                            <td>@advice.PolicyNumber</td>
+                            <td class="fw-bold">@advice.Amount.ToString("N2") <span class="text-muted fw-normal">@advice.Currency</span></td>
+                            <td class="fs-12 text-muted">@advice.TxnRef</td>
+                            <td class="fs-12">@advice.TxnDateUtc.ToSriLankaString("MMM dd, HH:mm")</td>
+                            <td>
+                                @{
+                                    var stCss = advice.Status switch { "ACCEPTED" => "ccs-badge-accepted", "DUPLICATE" => "ccs-badge-duplicate", "REJECTED" => "ccs-badge-rejected", _ => "ccs-badge-error" };
+                                }
+                                <span class="badge @stCss">@advice.Status</span>
+                            </td>
+                            <td class="fs-12">@advice.CcsRef</td>
+                            <td>
+                                @{
+                                    var smsCss = (advice.SmsStatus ?? "") switch {
+                                        "SENT" => "ccs-badge-sms-sent",
+                                        "SUCCESS" => "ccs-badge-sms-sent",
+                                        "FAILED" => "ccs-badge-sms-failed",
+                                        "NOT_REQUIRED" => "ccs-badge-sms-skipped",
+                                        "SKIPPED_INVALID_NUMBER" => "ccs-badge-sms-skipped",
+                                        _ => "ccs-badge-sms-pending"
+                                    };
+                                }
+                                <span class="badge @smsCss" title="@advice.SmsFailureReason">@(advice.SmsStatus ?? "N/A")</span>
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="Details" asp-route-id="@advice.TxnRef" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-eye me-1"></i>View
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Results.Any())
+                    {
+                        <tr>
+                            <td colspan="9">
+                                <div class="ccs-empty-state">
+                                    <i class="bi bi-receipt"></i>
+                                    <p>No payment advices match the current filters</p>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    @if (Model.TotalPages > 1)
+    {
+        <div class="card-footer bg-white py-3 d-flex justify-content-between align-items-center">
+            <span class="fs-12 text-muted">Showing page @Model.Page of @Model.TotalPages (@Model.TotalRecords total records)</span>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                        <a class="page-link" href="javascript:navigatePage(@(Model.Page - 1))"><i class="bi bi-chevron-left"></i></a>
+                    </li>
+                    @for (int p = Math.Max(1, Model.Page - 2); p <= Math.Min(Model.TotalPages, Model.Page + 2); p++)
+                    {
+                        <li class="page-item @(p == Model.Page ? "active" : "")">
+                            <a class="page-link" href="javascript:navigatePage(@p)">@p</a>
+                        </li>
+                    }
+                    <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link" href="javascript:navigatePage(@(Model.Page + 1))"><i class="bi bi-chevron-right"></i></a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+</div>
+
+<style>
+    .form-label {
+        font-size: 11px;
+        font-weight: 600;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+</style>
+
+@section Scripts {
+    <script>
+        function navigatePage(pageNum) {
+            if (pageNum < 1 || pageNum > @Model.TotalPages) return;
+            document.getElementById('Page').value = pageNum;
+            document.getElementById('paymentAdviceFilterForm').submit();
+        }
+    </script>
+}

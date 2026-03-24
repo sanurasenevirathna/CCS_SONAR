@@ -1,0 +1,96 @@
+@model CCS.PaymentAdvice.SP.Admin.Models.PaymentAdviceAdminRecord
+
+@{
+    ViewData["Title"] = "Payment Advice Details";
+    var statusCss = Model.Status switch { "ACCEPTED" => "ccs-badge-accepted", "DUPLICATE" => "ccs-badge-duplicate", "REJECTED" => "ccs-badge-rejected", _ => "ccs-badge-error" };
+    var smsCss = (Model.SmsStatus ?? "") switch {
+        "SENT" => "ccs-badge-sms-sent", "SUCCESS" => "ccs-badge-sms-sent",
+        "FAILED" => "ccs-badge-sms-failed",
+        "NOT_REQUIRED" => "ccs-badge-sms-skipped", "SKIPPED_INVALID_NUMBER" => "ccs-badge-sms-skipped",
+        _ => "ccs-badge-sms-pending"
+    };
+}
+
+<div class="ccs-page-header">
+    <div>
+        <h2><i class="bi bi-receipt-cutoff me-2"></i>Transaction Details</h2>
+        <p>Full details for transaction <strong>@Model.TxnRef</strong></p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back to List</a>
+</div>
+
+<!-- Status Banner -->
+<div class="alert @(Model.Status == "ACCEPTED" ? "alert-success" : "alert-danger") d-flex align-items-center mb-4">
+    <i class="bi @(Model.Status == "ACCEPTED" ? "bi-check-circle-fill" : "bi-exclamation-triangle-fill") me-2 fs-5"></i>
+    <div>
+        <strong>Status: @Model.Status</strong>
+        <span class="ms-2 text-muted">|</span>
+        <span class="ms-2">CCS Reference: <strong>@Model.CcsRef</strong></span>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <!-- Transaction Info -->
+    <div class="col-md-6">
+        <div class="card ccs-detail-card h-100">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0 fw-bold main-heading"><i class="bi bi-info-circle me-2"></i>Transaction Information</h6>
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-5">Transaction Ref</dt>
+                    <dd class="col-sm-7 fw-bold text-break">@Model.TxnRef</dd>
+
+                    <dt class="col-sm-5">Institution</dt>
+                    <dd class="col-sm-7">
+                        <a asp-controller="Institutions" asp-action="Details" asp-route-id="@Model.InstitutionId" class="text-decoration-none">@Model.InstitutionId</a>
+                    </dd>
+
+                    <dt class="col-sm-5">Policy Number</dt>
+                    <dd class="col-sm-7">@Model.PolicyNumber</dd>
+
+                    <dt class="col-sm-5">Amount</dt>
+                    <dd class="col-sm-7"><strong>@Model.Amount.ToString("N2")</strong> @Model.Currency</dd>
+
+                    <dt class="col-sm-5">Bank Date <span class="fw-normal">(SL)</span></dt>
+                    <dd class="col-sm-7">@Model.TxnDateUtc.ToSriLankaString("yyyy-MM-dd HH:mm:ss")</dd>
+
+                    <dt class="col-sm-5">Status</dt>
+                    <dd class="col-sm-7"><span class="badge @statusCss">@Model.Status</span></dd>
+
+                    <dt class="col-sm-5">CCS Reference</dt>
+                    <dd class="col-sm-7">@Model.CcsRef</dd>
+
+                    <dt class="col-sm-5">Received At <span class="fw-normal">(SL)</span></dt>
+                    <dd class="col-sm-7" style="border-bottom:none;">@Model.ReceivedAtUtc.ToSriLankaString("yyyy-MM-dd HH:mm:ss")</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <!-- SMS Status -->
+    <div class="col-md-6">
+        <div class="card ccs-detail-card h-100">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0 fw-bold main-heading"><i class="bi bi-chat-dots me-2"></i>SMS Notification</h6>
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-5">SMS Status</dt>
+                    <dd class="col-sm-7"><span class="badge @smsCss">@(Model.SmsStatus ?? "N/A")</span></dd>
+
+                    <dt class="col-sm-5">Attempted At <span class="fw-normal">(SL)</span></dt>
+                    <dd class="col-sm-7">@Model.SmsAttemptedAtUtc.ToSriLankaString("yyyy-MM-dd HH:mm:ss", "Not Attempted")</dd>
+
+                    <dt class="col-sm-5">Sent At <span class="fw-normal">(SL)</span></dt>
+                    <dd class="col-sm-7">@Model.SmsSentAtUtc.ToSriLankaString("yyyy-MM-dd HH:mm:ss", "Not Sent")</dd>
+
+                    <dt class="col-sm-5">Failure Reason</dt>
+                    <dd class="col-sm-7 @(Model.SmsFailureReason != null ? "text-danger" : "")" style="border-bottom:none;">
+                        @(Model.SmsFailureReason ?? "N/A")
+                    </dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>

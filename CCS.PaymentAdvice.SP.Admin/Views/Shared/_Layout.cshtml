@@ -1,0 +1,231 @@
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var userName = User.Identity?.Name ?? "Admin";
+    var userInitial = userName.Length > 0 ? userName[0].ToString().ToUpper() : "A";
+    var userRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "Viewer";
+    var roleCss = userRole.ToLower() switch { "superadmin" => "superadmin", "admin" => "admin", _ => "viewer" };
+    var hasDashboard = CCS.PaymentAdvice.SP.Admin.Extensions.ClaimsPrincipalExtensions.HasFeature(User, "Dashboard");
+    var hasUserManagement = CCS.PaymentAdvice.SP.Admin.Extensions.ClaimsPrincipalExtensions.HasFeature(User, "User Management");
+    var hasRoleManagement = CCS.PaymentAdvice.SP.Admin.Extensions.ClaimsPrincipalExtensions.HasFeature(User, "Role Management");
+    var hasAuditLogs = CCS.PaymentAdvice.SP.Admin.Extensions.ClaimsPrincipalExtensions.HasFeature(User, "Audit Logs");
+    var hasSecuritySettings = CCS.PaymentAdvice.SP.Admin.Extensions.ClaimsPrincipalExtensions.HasFeature(User, "Security Settings");
+    var hasInstitutions = CCS.PaymentAdvice.SP.Admin.Extensions.ClaimsPrincipalExtensions.HasFeature(User, "Institutions");
+    var hasPaymentAdvices = CCS.PaymentAdvice.SP.Admin.Extensions.ClaimsPrincipalExtensions.HasFeature(User, "Payment Advices");
+    var hasPolicies = CCS.PaymentAdvice.SP.Admin.Extensions.ClaimsPrincipalExtensions.HasFeature(User, "Policies");
+    var hasEmailManagement = CCS.PaymentAdvice.SP.Admin.Extensions.ClaimsPrincipalExtensions.HasFeature(User, "Email Management");
+    var hasDesignationManagement = CCS.PaymentAdvice.SP.Admin.Extensions.ClaimsPrincipalExtensions.HasFeature(User, "Designation Management");
+    var hasUnitManagement = CCS.PaymentAdvice.SP.Admin.Extensions.ClaimsPrincipalExtensions.HasFeature(User, "Unit Management");
+    var hasAdminSection = hasUserManagement || hasRoleManagement || hasAuditLogs || hasSecuritySettings || hasEmailManagement || hasDesignationManagement || hasUnitManagement;
+    var hasOperationsSection = hasInstitutions || hasPaymentAdvices || hasPolicies;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] &mdash; CCS Admin</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/lib/sweetalert2/sweetalert2.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    @if (User.Identity is { IsAuthenticated: true })
+    {
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="ccs-sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+        <!-- Top Navbar -->
+        <nav class="ccs-navbar">
+            <button class="ccs-sidebar-toggle" onclick="toggleSidebar()" aria-label="Toggle menu">
+                <i class="bi bi-list"></i>
+            </button>
+
+            <a asp-controller="Home" asp-action="Index" class="ccs-navbar-brand">
+                <img src="~/assets/app-logo.jpg" alt="Application Logo" class="ccs-navbar-app-logo">
+                <span class="ccs-navbar-title">Ceylinco Life</span>
+                <span class="ccs-navbar-badge">Collection System</span>
+            </a>
+
+            <div class="ccs-navbar-right">
+                <div class="ccs-navbar-user">
+                    <div class="ccs-navbar-user-avatar">@userInitial</div>
+                    <div>
+                        <div>@userName</div>
+                        <div class="ccs-navbar-role">@userRole</div>
+                    </div>
+                </div>
+                <form asp-controller="Login" asp-action="Logout" method="post" class="d-inline"
+                      data-swal-confirm="You will be signed out of the CCS Admin Portal."
+                      data-swal-title="Sign Out?"
+                      data-swal-btn="Yes, sign out"
+                      data-swal-color="#9C0423">
+                    <button type="submit" class="ccs-navbar-logout">
+                        <i class="bi bi-box-arrow-right"></i> <span>Sign Out</span>
+                    </button>
+                </form>
+            </div>
+        </nav>
+
+        <!-- Sidebar -->
+        <aside class="ccs-sidebar" id="sidebar">
+            <nav class="ccs-sidebar-nav">
+                @if (hasDashboard)
+                {
+                    <div class="ccs-nav-section">Main</div>
+                    <a asp-controller="Home" asp-action="Index"
+                       class="ccs-nav-link @(currentController == "Home" && currentAction == "Index" ? "active" : "")">
+                        <i class="bi bi-grid-1x2-fill"></i> Dashboard
+                    </a>
+                }
+
+                @if (hasAdminSection)
+                {
+                    <div class="ccs-nav-section">System Administration</div>
+                }
+
+                @if (hasUserManagement)
+                {
+                    <a asp-controller="AdminUsers" asp-action="Index"
+                       class="ccs-nav-link @(currentController == "AdminUsers" ? "active" : "")">
+                        <i class="bi bi-people-fill"></i> User Management
+                    </a>
+                }
+
+                @if (hasRoleManagement)
+                {
+                    <a asp-controller="Roles" asp-action="Index"
+                       class="ccs-nav-link @(currentController == "Roles" ? "active" : "")">
+                        <i class="bi bi-person-gear"></i> Role Management
+                    </a>
+                }
+
+                @if (hasAuditLogs)
+                {
+                    <a asp-controller="AuditLogs" asp-action="Index"
+                       class="ccs-nav-link @(currentController == "AuditLogs" ? "active" : "")">
+                        <i class="bi bi-shield-lock-fill"></i> Audit Logs
+                    </a>
+                }
+
+                @if (hasSecuritySettings)
+                {
+                    <a asp-controller="Settings" asp-action="Security"
+                       class="ccs-nav-link @(currentController == "Settings" && currentAction == "Security" ? "active" : "")">
+                        <i class="bi bi-shield-lock-fill"></i> Security Toggle
+                    </a>
+                }
+
+                @if (hasEmailManagement)
+                {
+                    <a asp-controller="Email" asp-action="Index"
+                       class="ccs-nav-link @(currentController == "Email" ? "active" : "")">
+                        <i class="bi bi-envelope-fill"></i> Email Management
+                    </a>
+                }
+
+                @if (hasDesignationManagement)
+                {
+                    <a asp-controller="Designations" asp-action="Index"
+                       class="ccs-nav-link @(currentController == "Designations" ? "active" : "")">
+                        <i class="bi bi-briefcase-fill"></i> Designations
+                    </a>
+                }
+
+                @if (hasUnitManagement)
+                {
+                    <a asp-controller="Units" asp-action="Index"
+                       class="ccs-nav-link @(currentController == "Units" ? "active" : "")">
+                        <i class="bi bi-diagram-3-fill"></i> Units / Departments
+                    </a>
+                }
+
+                @if (hasOperationsSection)
+                {
+                    <div class="ccs-nav-section">Operations</div>
+                }
+
+                @if (hasInstitutions)
+                {
+                    <a asp-controller="Institutions" asp-action="Index"
+                       class="ccs-nav-link @(currentController == "Institutions" ? "active" : "")">
+                        <i class="bi bi-building"></i> Institutions
+                    </a>
+                }
+
+                @if (hasPaymentAdvices)
+                {
+                    <a asp-controller="PaymentAdvices" asp-action="Index"
+                       class="ccs-nav-link @(currentController == "PaymentAdvices" ? "active" : "")">
+                        <i class="bi bi-receipt-cutoff"></i> Payment Advices
+                    </a>
+                }
+
+                @if (hasPolicies)
+                {
+                    <a asp-controller="Policies" asp-action="Index"
+                       class="ccs-nav-link @(currentController == "Policies" ? "active" : "")">
+                        <i class="bi bi-shield-check"></i> Policies
+                    </a>
+                }
+            </nav>
+
+            <div class="ccs-sidebar-footer">
+                <div class="ccs-sidebar-footer-text">
+                    Centralized Collection System<br />
+                    &copy; @DateTime.Now.Year Ceylinco Life Insurance
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="ccs-main">
+            @RenderBody()
+        </main>
+
+        <!-- Footer -->
+        <footer class="ccs-footer">
+            Ceylinco Life Insurance PLC &mdash; Centralized Collection System &mdash; Internal Use Only
+        </footer>
+    }
+    else
+    {
+        @RenderBody()
+    }
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/sweetalert2/sweetalert2.all.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        var msg = TempData["SuccessMessage"]!.ToString()!;
+        var isApiKey = msg.Contains("API Key is:");
+        if (isApiKey)
+        {
+            var keyStart = msg.IndexOf("API Key is:") + 11;
+            var keyEnd = msg.IndexOf("(", keyStart);
+            var apiKey = keyEnd > 0 ? msg.Substring(keyStart, keyEnd - keyStart).Trim() : msg.Substring(keyStart).Trim();
+            var introText = msg.Substring(0, msg.IndexOf("API Key is:")).Trim();
+            <script>
+                CCS.alert.showApiKey('@Html.Raw(introText.Replace("'", "\\'"))', '@Html.Raw(apiKey.Replace("'", "\\'"))');
+            </script>
+        }
+        else
+        {
+            <script>
+                CCS.alert.success('@Html.Raw(msg.Replace("'", "\\'"))');
+            </script>
+        }
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <script>
+            CCS.alert.error('@Html.Raw(TempData["ErrorMessage"]!.ToString()!.Replace("'", "\\'"))');
+        </script>
+    }
+</body>
+</html>

@@ -1,0 +1,214 @@
+@model CCS.PaymentAdvice.SP.Admin.Models.RoleManagementPageViewModel
+
+@{
+    ViewData["Title"] = "Role Management";
+}
+
+<div class="ccs-page-header">
+    <div>
+        <h2><i class="bi bi-people-fill me-2"></i>Role Management</h2>
+        <p>Manage roles and assign feature-based permissions.</p>
+    </div>
+    <button class="btn btn-primary" onclick="openCreateModal()">
+        <i class="bi bi-plus-lg me-1"></i>New Role
+    </button>
+</div>
+
+<!-- Roles Table -->
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-striped mb-0" id="rolesTable">
+                <thead>
+                    <tr>
+                        <th>Role Name</th>
+                        <th>Description</th>
+                        <th>Features</th>
+                        <th>Users</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var role in Model.Roles)
+                    {
+                        <tr>
+                            <td class="fw-bold">@role.RoleName</td>
+                            <td>@(role.RoleDesc ?? "—")</td>
+                            <td><span class="badge ccs-badge-active">@role.FeatureCount</span></td>
+                            <td>@role.UserCount</td>
+                            <td>
+                                @if (role.IsActive)
+                                {
+                                    <span class="badge ccs-badge-active">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge ccs-badge-inactive">Inactive</span>
+                                }
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary" onclick="editRole(@role.RoleId)">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Role Modal -->
+<div class="modal fade" id="roleModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="roleModalLabel">New Role</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="roleForm" novalidate>
+                    <input type="hidden" id="RoleId" />
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Role Name</label>
+                            <input type="text" id="RoleName" class="form-control" required maxlength="50" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Description</label>
+                            <input type="text" id="RoleDesc" class="form-control" maxlength="250" />
+                        </div>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="RoleActive" checked />
+                        <label class="form-check-label" for="RoleActive">Active</label>
+                    </div>
+
+                    <hr />
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="mb-0">Assign Features</h6>
+                        <span class="badge bg-secondary" id="lblSelectedCount">Selected: 0</span>
+                    </div>
+
+                    <div id="featureContainer">
+                        @{
+                            var grouped = Model.AllFeatures.GroupBy(f => f.FeatureCategory).OrderBy(g => g.Key);
+                        }
+                        @foreach (var group in grouped)
+                        {
+                            <div class="border rounded-3 p-3 mb-3">
+                                <div class="fw-semibold mb-2">@group.Key <span class="text-muted small">(@group.Count())</span></div>
+                                <div class="row g-2">
+                                    @foreach (var feature in group.OrderBy(f => f.FeatureName))
+                                    {
+                                        <div class="col-md-6">
+                                            <div class="form-check">
+                                                <input class="form-check-input feature-check" type="checkbox"
+                                                       value="@feature.FeatureId" id="f_@feature.FeatureId" />
+                                                <label class="form-check-label" for="f_@feature.FeatureId">
+                                                    <span class="fw-semibold">@feature.FeatureName</span>
+                                                    @if (!string.IsNullOrEmpty(feature.FeatureDesc))
+                                                    {
+                                                        <br /><span class="text-muted small">@feature.FeatureDesc</span>
+                                                    }
+                                                </label>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="btnSaveRole" onclick="saveRole()">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var roleModal = new bootstrap.Modal(document.getElementById('roleModal'));
+
+        function openCreateModal() {
+            resetForm();
+            $('#roleModalLabel').text('New Role');
+            roleModal.show();
+        }
+
+        function editRole(roleId) {
+            resetForm();
+            $.get('@Url.Action("GetRole", "Roles")', { roleId: roleId }).done(function (res) {
+                if (!res.success) { CCS.alert.error(res.message); return; }
+                $('#RoleId').val(res.roleId);
+                $('#RoleName').val(res.roleName);
+                $('#RoleDesc').val(res.roleDesc);
+                $('#RoleActive').prop('checked', res.isActive);
+                $('#roleModalLabel').text('Edit Role');
+
+                // Check assigned features
+                (res.featureIds || []).forEach(function (id) {
+                    $('#f_' + id).prop('checked', true);
+                });
+                updateCount();
+                roleModal.show();
+            }).fail(function () { CCS.alert.error('Failed to load role.'); });
+        }
+
+        function saveRole() {
+            var name = $('#RoleName').val().trim();
+            if (!name) { CCS.alert.error('Role name is required.'); return; }
+
+            var featureIds = [];
+            $('.feature-check:checked').each(function () { featureIds.push(parseInt($(this).val())); });
+            if (!featureIds.length) { CCS.alert.error('Select at least one feature.'); return; }
+
+            var payload = {
+                roleId: $('#RoleId').val() ? parseInt($('#RoleId').val()) : null,
+                roleName: name,
+                roleDesc: $('#RoleDesc').val().trim(),
+                isActive: $('#RoleActive').is(':checked'),
+                featureIds: featureIds
+            };
+
+            var $btn = $('#btnSaveRole').prop('disabled', true).text('Saving...');
+
+            $.ajax({
+                url: '@Url.Action("Upsert", "Roles")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(payload),
+                success: function (res) {
+                    if (res.success) {
+                        roleModal.hide();
+                        CCS.alert.success(res.message);
+                        setTimeout(function () { location.reload(); }, 1200);
+                    } else {
+                        CCS.alert.error(res.message);
+                    }
+                },
+                error: function () { CCS.alert.error('Server error.'); },
+                complete: function () { $btn.prop('disabled', false).text('Save'); }
+            });
+        }
+
+        function resetForm() {
+            $('#RoleId, #RoleName, #RoleDesc').val('');
+            $('#RoleActive').prop('checked', true);
+            $('.feature-check').prop('checked', false);
+            updateCount();
+        }
+
+        function updateCount() {
+            var count = $('.feature-check:checked').length;
+            $('#lblSelectedCount').text('Selected: ' + count);
+        }
+
+        $(document).on('change', '.feature-check', updateCount);
+    </script>
+}
